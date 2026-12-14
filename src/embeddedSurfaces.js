@@ -1,0 +1,2 @@
+// Poly Haven CC0. See r12/materials/sources.json and embedSurfaces.mjs.
+export default {"worn_asphalt":["assets/scene-3bf71ad2907300.jpg","assets/scene-5f835d192dac29.jpg","assets/scene-ad63ece01a94cb.jpg"],"bark_brown_01":["assets/scene-4213441aebcb72.jpg","assets/scene-9d1537b3429579.jpg","assets/scene-4e7f62508cf77f.jpg"],"concrete":["assets/scene-046c0e2aebe31e.jpg","assets/scene-298a0e93040c9d.jpg","assets/scene-0dc74e17295160.jpg"]}

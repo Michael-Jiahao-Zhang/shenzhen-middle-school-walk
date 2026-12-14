@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.bin binary
+*.m4s binary
+*.mp4 binary
+*.webp binary
+*.jpg binary
+*.png binary
+
+site/assets/walk-*.js -whitespace linguist-generated=true
+site/film/hls.light.min.js linguist-vendored=true
