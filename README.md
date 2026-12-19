@@ -39,5 +39,7 @@ npm test
 
 独立制作的校园三维复原，非校方官方网站。建筑细节、植被与远景包含估算和艺术化处理，模拟人物与路线为虚构。建筑图册内附[深圳中学](https://www.shenzhong.net/)公开资料链接。此仓库提供网页和运行资源，未包含 Blender 工程或原始渲染序列。
 
+[北天桥与屋顶球场](https://shenzhen-middle-school-walk.jiahao-zhang.chatgpt.site/walk.html#dm/view/dmNorthBridge)的相对位置参考了 Esri World Imagery 和 OpenStreetMap 的[天桥](https://www.openstreetmap.org/way/493104726)与[东端楼梯](https://www.openstreetmap.org/way/1412141690)。[校方游园会公告](https://www.shenzhong.net/textnewslist_25/14272.html)提到可经天桥前往操场。楼梯分段、标高与围网为近似复原，现场是否另有通往屋顶的侧门尚未核实。
+
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 The viewer uses [Three.js](https://threejs.org/) (MIT notice in `site/walk.html`), [hls.js](site/film/hls.LICENSE.txt) and [GitHub Octicons](site/octicons.LICENSE.txt).

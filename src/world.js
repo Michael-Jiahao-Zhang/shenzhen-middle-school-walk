@@ -1,3 +1,4 @@
+import {courtWalls,northBridge} from './northBridge.js'
 import {campusLife} from './walkers18.js'
 import {farDistrict} from './farDistrict.js'
 import {district} from "./district.js"
@@ -25,7 +26,7 @@ const ground=()=>0
 export async function create(canvas,data,notify,site,plan){
  const {views,trees}=plan,ng=site==='ng',ac=new AbortController()
  let disposed=false,warm=false
- const walls=plan.walls.map(p=>{let xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p]})
+ const walls=(ng?plan.walls:courtWalls(plan.walls)).map(p=>{let xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p]})
  function blocked(x,z){
  return walls.some(([left,right,top,bottom,p])=>{
   if(x<left||x>right||z<top||z>bottom)return false
@@ -88,6 +89,7 @@ export async function create(canvas,data,notify,site,plan){
    n.children=n.children.filter(k=>{const id=parser.json.nodes[k].extras.variant;if(used.has(id))return false;used.add(id);return true})
   }}}))
  const {scene:model}=await loader.parseAsync(data,'')
+ if(!ng)northBridge(model)
  const people=campusLife(model,scene,low)
  notify(.68)
  let unique=new Set()
@@ -222,6 +224,7 @@ export async function create(canvas,data,notify,site,plan){
    let [x,z,u,w,y=1.72,ty=6]=v
    if(cam.aspect<1.02){
     const short=clamp((810-canvas.clientHeight)/170,0,1)
+    if(id==='dmNorthBridge'){x=-43;z=-85;u=-23;w=-79.6;y=33;ty=4.8}
     if(id==='dmMotto')ty-=.94+short*.84
     if(id==='dmKey')ty-=short*1.75
     if(id==='dmStone'){z+=1.17;x-=.064;ty+=.49-short*.94}

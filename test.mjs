@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
+import './test-bridge.mjs'
 import {cuts} from './src/cuts.mjs'
 
 const read = path => fs.readFileSync('site/' + path, 'utf8')

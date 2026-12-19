@@ -62,3 +62,4 @@ for(const site of ['ng','dm']){
   [site+'Run','田径训练','Track practice','沿弯道看不同道次的学生跑过直道。','Watch runners round the bend in separate lanes.'])
 }
 extra.dm.splice(2,0,['dmRead','课间阅读','Reading','深中街旁，一位学生正翻开笔记。','A student reads an open notebook beside Shenzhong Street.'])
+extra.dm.push(['dmNorthBridge','北天桥与屋顶球场','North bridge and rooftop courts','天桥东端的楼梯沿球场北侧下行。台阶、平台和围网细节为示意。','The eastern stairs run beside the north end of the courts. Stair geometry and fence details are approximate.'])
