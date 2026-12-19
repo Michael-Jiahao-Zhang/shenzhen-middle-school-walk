@@ -1,3 +1,4 @@
+import {encloseField} from './fieldEdge.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -109,7 +110,9 @@ function southBridge(bridge){
 }
 
 function dongmen(scene){
- southBridge(group(scene,'footbridge'))
+ const bridge=group(scene,'footbridge')
+ southBridge(bridge)
+ encloseField(scene,bridge)
  // Trim the plaza against Liren's angled front edge, in the hall's local frame.
  const plaza=scene.children.find(o=>o.name.includes('凤凰木广场'))
  const c=Math.cos(.041),s=Math.sin(.041)

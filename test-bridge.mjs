@@ -63,7 +63,7 @@ for(const lane of [-1,0,1]){
 console.log('North bridge clear of the courts, all three walking lines descend to pavement.')
 
 const {images}=await import('./src/assets.js')
-for(const id of ['dmCourts','dmNorthBridge']){
+for(const id of ['dmCourts','dmNorthBridge','dmSouthBridge']){
  assert(images[id] && fs.existsSync('site/'+images[id]),'missing thumbnail for '+id)
 }
 
@@ -91,6 +91,40 @@ function checkWalk(model,plan,path,start){
 const dm=fitPlan(plans.dm,false)
 const south=[[-82.86,66.68],[-81.556,51.48],[-42.594,53.516],[-41.14,38.55]]
 assert(checkWalk(scene,dm,south,.05)<.3)
+// Check the two formerly absent segments, including both joins, with
+// the same collision index used for walking along Renmin Road.
+const fieldEdge=dm.boundary[1].slice(-3)
+const onEdge=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t)
+for(let j=1;j<fieldEdge.length;j++){
+ for(let i=0;i<=1600;i++){
+  const [x,z]=onEdge(fieldEdge[j-1],fieldEdge[j],i/1600)
+  assert(hit(x,z,.05),'open perimeter at '+[x,z])
+ }
+}
+// The underside is solid up to the stringer. Test from the track side,
+// not from the road where the fence would mask a missing stair wall.
+const support=scene.getObjectByName('South stair support concrete')
+assert(support)
+const acrossStair=new T.Vector3(15.44,0,1.386).normalize()
+for(let i=0;i<=70;i++){
+ const t=i/70
+ const x=-81.556-1.386*t,z=51.48+15.44*t
+ for(let y=.17;y<(t<.1?5.71:6.34*(1-t)/.898-.33);y+=.24){
+  ray.set(new T.Vector3(x,y,z).addScaledVector(acrossStair,-4),acrossStair)
+  const face=ray.intersectObject(support,false)[0]
+  assert(face&&face.distance<3,'hole under the west stair at '+[x,y,z])
+ }
+}
+// Three lines across the landing and western descent, including the
+// transition between the two sets of handrails.
+for(const lane of [-.92,0,.92]){
+ const foot=[-82.92+lane,66.77+.09*lane]
+ const bend=[-81.556+lane,51.48+.09*lane]
+ assert(Math.abs(checkWalk(scene,dm,[foot,bend],.053)-6.393)<.02)
+}
+assert(!hit(-83.13,69,.05),'stair exit blocked')
+assert(!hit(-66,51,.05),'blocked road under the span')
+console.log('Track perimeter, south stair walls, exit and underpass verified.')
 const ng=await loadCampus('ng')
 const across=[[93,-21],[103,-21],[103,-98.3],[106,-98.3]]
 assert(Math.abs(checkWalk(ng,plans.ng,across,5.1)-5.136)<.01)

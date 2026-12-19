@@ -229,6 +229,7 @@ export async function create(canvas,data,notify,site,plan){
    let [x,z,u,w,y=1.72,ty=6]=v
    if(cam.aspect<1.02){
     const short=clamp((810-canvas.clientHeight)/170,0,1)
+    if(id==='dmSouthBridge'){x=-114;z=38;u=-81.8;w=57.5;y=21;ty=3}
     if(id==='dmNorthBridge'){x=-43;z=-85;u=-23;w=-79.6;y=33;ty=4.8}
     if(id==='dmMotto')ty-=.94+short*.84
     if(id==='dmKey')ty-=short*1.75

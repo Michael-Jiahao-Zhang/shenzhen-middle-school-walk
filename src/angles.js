@@ -63,3 +63,4 @@ for(const site of ['ng','dm']){
 }
 extra.dm.splice(2,0,['dmRead','课间阅读','Reading','深中街旁，一位学生正翻开笔记。','A student reads an open notebook beside Shenzhong Street.'])
 extra.dm.push(['dmNorthBridge','北天桥与屋顶球场','North bridge and rooftop courts','天桥东端的楼梯沿球场北侧下行。台阶、平台和围网细节为示意。','The eastern stairs run beside the north end of the courts. Stair geometry and fence details are approximate.'])
+extra.dm.push(['dmSouthBridge','南天桥 · 操场一侧','South bridge by the track','从跑道看向人民北路。桥头下方的实墙根据回忆复原，墙面和围栏细节为示意。','Looking from the track toward Renmin Road North. The stair wall follows a recollection. Its finish and the fence are illustrative.'])

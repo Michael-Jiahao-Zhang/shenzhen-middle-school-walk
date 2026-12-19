@@ -34,6 +34,11 @@ export function obstacles(model,trees,river){
    if(L<.0003||(dx*ez-dz*ex)**2>.0012*L)continue
    // Raised stair sides taper in height. Keep the walkable treads clear.
    if(m==='walk'&&h-y<.36)continue
+   // On the west flight of the south bridge the original sloping
+   // stringers are now inside the solid wall. Their bounding intervals
+   // used to block the outer walking lanes as if they were vertical.
+   if(m==='concrete'&&o.parent.userData.guideID==='footbridge'&&
+      x< -79&&z>52&&z<68&&h-y>5.8&&L>180)continue
    let radius=m==='glass'?.56:m==='metal'?.332:.398
    // Waist-high housings at the south entrance need body clearance only.
    // Their glass trims sit below eye level, unlike a full-height door.
