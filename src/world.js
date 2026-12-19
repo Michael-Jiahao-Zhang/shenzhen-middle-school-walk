@@ -1,3 +1,4 @@
+import {fitCampus,fitPlan,viewNear} from './campusFit.js'
 import {courtWalls,northBridge} from './northBridge.js'
 import {campusLife} from './walkers18.js'
 import {farDistrict} from './farDistrict.js'
@@ -24,7 +25,9 @@ import {grove} from './grove.js'
 const clamp=T.MathUtils.clamp,pi=Math.PI
 const ground=()=>0
 export async function create(canvas,data,notify,site,plan){
- const {views,trees}=plan,ng=site==='ng',ac=new AbortController()
+ const ng=site==='ng',ac=new AbortController()
+ plan=fitPlan(plan,ng)
+ const {views,trees}=plan
  let disposed=false,warm=false
  const walls=(ng?plan.walls:courtWalls(plan.walls)).map(p=>{let xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p]})
  function blocked(x,z){
@@ -90,6 +93,7 @@ export async function create(canvas,data,notify,site,plan){
   }}}))
  const {scene:model}=await loader.parseAsync(data,'')
  if(!ng)northBridge(model)
+ fitCampus(model,ng)
  const people=campusLife(model,scene,low)
  notify(.68)
  let unique=new Set()
@@ -177,7 +181,8 @@ export async function create(canvas,data,notify,site,plan){
  model.traverse(o=>{
   if(!o.isMesh)return
   let footway=/Courts_and_promenades|Footways_and_carriageways|Courts and promenades|Footways and carriageways/.test(o.parent.name+' '+o.name)
-  if(o.material.name==='walk'||footway&&['plaza','asphalt','concrete'].includes(o.material.name))floors.push(o)
+  const gallery=o.parent.userData.guideID==='dining'&&o.material.name==='stone'
+  if(gallery||o.material.name==='walk'||footway&&['plaza','asphalt','concrete'].includes(o.material.name))floors.push(o)
  })
  model.updateMatrixWorld(true)
  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
@@ -313,7 +318,7 @@ export async function create(canvas,data,notify,site,plan){
   pose()
   let p=cam.position,fly=mode==='fly'
   if(fly&&p.y<ground(p.x,p.z)+3){target.y+=ground(p.x,p.z)+3-p.y;pose()}
-  cam.near=fly?Math.max(.18,dist*.005):p.y<.68?.043:.128
+  cam.near=viewNear(p.y,fly,dist)
   cam.far=9000;const air=mode==='air',alt=cam.position.y
   const normalFov=fly?50:air?(cam.aspect<.8?82:62):cam.aspect<.8?(gateFov?clamp(2*Math.atan(.595/cam.aspect)*180/pi,83,115):83):66
   // Match the longer focal length of the plaza elevation. Preserve the

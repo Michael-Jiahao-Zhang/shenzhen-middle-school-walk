@@ -41,5 +41,9 @@ npm test
 
 [北天桥与屋顶球场](https://shenzhen-middle-school-walk.jiahao-zhang.chatgpt.site/walk.html#dm/view/dmNorthBridge)的相对位置参考了 Esri World Imagery 和 OpenStreetMap 的[天桥](https://www.openstreetmap.org/way/493104726)与[东端楼梯](https://www.openstreetmap.org/way/1412141690)。[校方游园会公告](https://www.shenzhong.net/textnewslist_25/14272.html)提到可经天桥前往操场。楼梯分段、标高与围网为近似复原，现场是否另有通往屋顶的侧门尚未核实。
 
+南天桥采用 [OpenStreetMap 桥跨](https://www.openstreetmap.org/way/493104725)与[原文体楼](https://www.openstreetmap.org/way/493104705)相接的西北角作为定位依据。泥岗校园布局参考[校方规划解读](https://www.shenzhong.net/textnewslist_24/5072.html)、[设计院实景及总平面](https://www.archina.com/index.php?a=show&g=works&id=7280&m=index)和 Esri World Imagery。南桥梯段及笔架山河连廊的局部衔接是模型推定，不能作为实地通行指引。
+
+`src/campusFit.js` applies the bridge, riverbank, plaza and roof corrections to the baked meshes before the viewer builds its navigation and lighting data. The high-flight depth settings and representative walking routes are checked by `test-bridge.mjs`. These changes affect the live viewer. The pre-rendered film is unchanged.
+
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 The viewer uses [Three.js](https://threejs.org/) (MIT notice in `site/walk.html`), [hls.js](site/film/hls.LICENSE.txt) and [GitHub Octicons](site/octicons.LICENSE.txt).
