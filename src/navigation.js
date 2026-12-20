@@ -26,14 +26,14 @@ export function obstacles(model,trees,river){
   for(let i=0;i<ix.length;i+=3){
    let a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3
    let y=Math.min(p[a+1],p[b+1],p[c+1]),h=Math.max(p[a+1],p[b+1],p[c+1])
-   if(y>11||h<.4||h-y<.023)continue
+   if(y>(o.name.startsWith('Oval court')?12.3:11)||h<.4||h-y<.023)continue
    let x=p[a],z=p[a+2],u=p[b],v=p[b+2],X=p[c],Z=p[c+2]
    let dx=u-x,dz=v-z,ex=X-x,ez=Z-z
    let ab=dx*dx+dz*dz,ac=ex*ex+ez*ez,bc=(dx-ex)**2+(dz-ez)**2
    let L=Math.max(ab,ac,bc)
    if(L<.0003||(dx*ez-dz*ex)**2>.0012*L)continue
    // Raised stair sides taper in height. Keep the walkable treads clear.
-   if(m==='walk'&&h-y<.36)continue
+   if((m==='walk'||o.userData.atriumFloor)&&h-y<.36)continue
    // On the west flight of the south bridge the original sloping
    // stringers are now inside the solid wall. Their bounding intervals
    // used to block the outer walking lanes as if they were vertical.

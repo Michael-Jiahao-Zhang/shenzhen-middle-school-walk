@@ -182,7 +182,7 @@ export async function create(canvas,data,notify,site,plan){
   if(!o.isMesh)return
   let footway=/Courts_and_promenades|Footways_and_carriageways|Courts and promenades|Footways and carriageways/.test(o.parent.name+' '+o.name)
   const gallery=o.parent.userData.guideID==='dining'&&o.material.name==='stone'
-  if(gallery||o.material.name==='walk'||footway&&['plaza','asphalt','concrete'].includes(o.material.name))floors.push(o)
+  if(o.userData.atriumFloor||gallery||o.material.name==='walk'||footway&&['plaza','asphalt','concrete'].includes(o.material.name))floors.push(o)
  })
  model.updateMatrixWorld(true)
  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0)
@@ -229,6 +229,8 @@ export async function create(canvas,data,notify,site,plan){
    let [x,z,u,w,y=1.72,ty=6]=v
    if(cam.aspect<1.02){
     const short=clamp((810-canvas.clientHeight)/170,0,1)
+    if(id==='dmNorthStand'){x=-105;z=-62;u=-73;w=-84;y=23;ty=3.3}
+    if(id==='dmNorthWall'){x=-46;z=-108;u=-69;w=-88;y=6;ty=3.5}
     if(id==='dmSouthBridge'){x=-114;z=38;u=-81.8;w=57.5;y=21;ty=3}
     if(id==='dmNorthBridge'){x=-43;z=-85;u=-23;w=-79.6;y=33;ty=4.8}
     if(id==='dmMotto')ty-=.94+short*.84

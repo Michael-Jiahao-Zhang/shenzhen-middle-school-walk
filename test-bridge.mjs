@@ -71,7 +71,7 @@ function checkWalk(model,plan,path,start){
  const blocked=obstacles(model,plan.trees,plan.river)
  const surfaces=[]
  model.traverse(m=>{
-  if(m.material?.name==='walk'||(m.parent?.userData.guideID==='dining'&&m.material?.name==='stone'))surfaces.push(m)
+  if(m.userData.atriumFloor||m.material?.name==='walk'||(m.parent?.userData.guideID==='dining'&&m.material?.name==='stone'))surfaces.push(m)
  })
  let y=start
  for(let k=1;k<path.length;k++){
@@ -89,6 +89,30 @@ function checkWalk(model,plan,path,start){
  return y
 }
 const dm=fitPlan(plans.dm,false)
+// Across the north span, turn onto the white aisle, including its outer lanes.
+for(const lane of [-.78,0,.78]){
+ const c=Math.cos(.581), s=Math.sin(.581)
+ const stand=r=>[-116.5184+r*c-lane*s,-52.987-r*s-lane*c]
+ const exit=checkWalk(scene,dm,[[-57,-83.4-lane],[-68.6,-84.44-lane],stand(56.1),stand(45.56)],6.393)
+ assert(exit<.3)
+}
+// Check the street-facing enclosure at ground and shoulder height, including
+// the gate, plus both clear sides of the service lane behind the stands.
+const enclosure=scene.getObjectByName('North stand tile')
+const westward=new T.Vector3(-1,0,0)
+for(let z=-90.1;z<-76;z+=.15)for(const y of [.15,1,1.8,2.6]){
+ ray.set(new T.Vector3(-62,y,z),westward)
+ const face=ray.intersectObject(enclosure,false)[0]
+ assert(face&&face.distance<8,'open street wall at '+[z,y])
+}
+const roads=[]
+scene.traverse(o=>{if(o.material?.name==='asphalt')roads.push(o)})
+for(const seed of [56755,31045]){
+ const [x,,z]=dm.trees.find(row=>row[5]===seed)
+ ray.set(new T.Vector3(x,1,z),down)
+ assert.equal(ray.intersectObjects(roads,false).length,0,'tree in street '+seed)
+}
+console.log('North stand connected to the road span, enclosed and clear to the track.')
 const south=[[-82.86,66.68],[-81.556,51.48],[-42.594,53.516],[-41.14,38.55]]
 assert(checkWalk(scene,dm,south,.05)<.3)
 // Check the two formerly absent segments, including both joins, with
@@ -103,7 +127,7 @@ for(let j=1;j<fieldEdge.length;j++){
 }
 // The underside is solid up to the stringer. Test from the track side,
 // not from the road where the fence would mask a missing stair wall.
-const support=scene.getObjectByName('South stair support concrete')
+const support=scene.getObjectByName('South stair support tile')
 assert(support)
 const acrossStair=new T.Vector3(15.44,0,1.386).normalize()
 for(let i=0;i<=70;i++){
@@ -126,6 +150,111 @@ assert(!hit(-83.13,69,.05),'stair exit blocked')
 assert(!hit(-66,51,.05),'blocked road under the span')
 console.log('Track perimeter, south stair walls, exit and underpass verified.')
 const ng=await loadCampus('ng')
+const ngPlan=fitPlan(plans.ng,true)
+const mid=-57.1295
+for(const lane of [-.45,0,.45]){
+ const y=checkWalk(ng,ngPlan,[[mid+lane,-7],[mid+lane,9]],5)
+ assert(Math.abs(y-5)<.04)
+ const h=checkWalk(ng,ngPlan,[[mid,1.059+lane],[-36,1.059+lane]],5.01)
+ assert(Math.abs(h-11.133)<.03)
+}
+console.log('Library crossing and east exit clear on three walking lines.')
+// Test the actual clipped glass, door reveals and atrium geometry.
+function verifyLibrary(){
+ const floors=[],lot=[]
+ ng.traverse(o=>{
+  if(o.isMesh&&o.userData.atriumFloor)floors.push(o)
+  if(o.isMesh&&/西北教学楼|椭圆天井|Covered_promenade/.test(o.parent.name))lot.push(o)
+ })
+ const plan=ngPlan
+ const hit=obstacles(ng,plan.trees,plan.river)
+ let samples=0
+ for(const [u,v,offset] of [[727,689,0],[727,753,-2.23],[727,753,2.1],[727,852,.47],[747,521,-.1]]){
+  const x=(u-950)*.353,z=(v-750)*.353+offset
+  const slope=u===747?13/(747-684.02):0
+  for(const lane of [-.4,0,.4]){
+   let prev=5
+   for(let a=-97;a<x+6;a+=.07){
+    const b=z+lane+slope*(a-x)
+    ray.set(new T.Vector3(a,prev+.55,b),down)
+    const y=ray.intersectObjects(floors,false)[0]?.point.y
+    assert(!hit(a,b,y),'obstruction on approach '+[a,b,y,lane])
+    assert(Math.abs(y-prev)<.09,'floor discontinuity '+[a,b,y,prev])
+    prev=y;samples++
+   }
+   for(let h=5.09;h<7.8;h+=.19){
+    ray.set(new T.Vector3(x-2,h,z+lane-2*slope),new T.Vector3(1,0,slope).normalize())
+    ray.far=5
+    const obstacle=ray.intersectObjects(lot,false)[0]
+    assert(!obstacle,'door blocked by '+[obstacle?.object.name,obstacle?.point.x,obstacle?.point.z,h])
+    ray.far=Infinity
+   }
+  }
+ }
+ assert(hit(-78.72,.8825,5.037),'centre pier deleted')
+ assert(hit(-78.06,-25.29,5.037),'adjacent arch deleted')
+ console.log('4 spans, 5 portals, 15 routes, '+samples+' floor and obstacle tests, centre pier and adjoining arch verified')
+
+  const walls=plan.walls.map(p=>{let xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p]})
+  function blocked(x,z){
+  return walls.some(([left,right,top,bottom,p])=>{
+   if(x<left||x>right||z<top||z>bottom)return false
+   let inside=false
+   for(let j=0,k=p.length-1;j<p.length;k=j++){
+    const [a,b]=p[j],[u,v]=p[k]
+    if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)inside=!inside
+   }
+   return inside
+  })
+ }
+ const rx=13.9435,rz=6.4599,X=-53.4795,Z=1.059
+ const overhead=lot.filter(o=>o.parent.name.includes('椭圆'))
+ const up=new T.Vector3(0,1,0), probe=new T.Raycaster()
+ probe.far=1.97
+ let total=0
+ function check(label,path,start,steplen=.065){
+  let y=start,from=path[0],nSteps=0
+  for(let j=1;j<path.length;j++){
+    const [a,b]=path[j-1],[A,B]=path[j],n=Math.ceil(Math.hypot(A-a,B-b)/steplen)
+    for(let i=1;i<=n;i++){
+      const x=a+(A-a)*i/n,z=b+(B-b)*i/n
+      ray.set(new T.Vector3(X+x,y+.55,Z+z),down)
+      const p=ray.intersectObjects(floors,false)[0],h=p?.point.y||0
+      const obs=hit(X+x,Z+z,h,X+from[0],Z+from[1])
+      assert(!obs,label+' collision at '+[x,z,h,y])
+      assert(Math.abs(y-h)<.18,'jump at '+[x,z,h,y])
+      if(y<4.2)assert(!(blocked(X+x,Z+z)&&!blocked(X+from[0],Z+from[1])),'legacy wall at '+[x,z,h,y])
+      if(Math.abs(x)<15&&Math.abs(z)<8&&nSteps%3===0){
+       probe.set(new T.Vector3(X+x,h+.02,Z+z),up)
+       const face=probe.intersectObjects(overhead,false)[0]
+       assert(!face,'low headroom '+[x,z,h,y,face?.object.name,face?.point.y])
+      }
+      nSteps++;from=[x,z];y=h
+    }
+  }
+  total+=nSteps
+
+ }
+ for(let s of [-1,1])for(let lane of [-.2,0,.2]){
+  const curve=[[-3.65,0],[-12.27+lane,0]]
+  for(let k=0;k<=32;k++){
+    let t=k/32*Math.PI/2
+    curve.push([-5.28-(6.99-.59*Math.sin(2*t)**1.5-lane)*Math.cos(t),s*(1.105+(3.91-.59*Math.sin(2*t)**1.5-lane)*Math.sin(t))])
+  }
+  curve.push([-3.65,s*(5.015-lane)],[-3.65,0])
+  check('curve '+s+' lane '+lane,curve,5.01);check('reverse '+s+' lane '+lane,curve.reverse(),5.01)
+ }
+ for(let s of [-1,1]){
+  const path=Array.from({length:65},(_,i)=>{const a=i*Math.PI/64,c=Math.cos(a),d=Math.sin(a),w=(.8+2.1*c**8)/Math.hypot(c/rx,d/rz);return [rx*c+w*c/rx,s*(rz*d+w*d/rz)]})
+  check('ring '+s,[[31,s*7.5],[28.12,s*7.5],[28.12,0],...path,[-20,0]],11.119)
+ }
+ for(let v of [-2.23,2.1]){
+  const x=-78.719-X,z=1.059+v-Z
+  check('from promenade '+v,[[-43,z],[x,z],[-18,z],[-18,7.8*Math.sign(z)],[-3.65,7.8*Math.sign(z)],[-3.65,0],[21,0]],5)
+ }
+ console.log('Verified both curved stairs, roof paths and both double-door approaches over',total,'steps.')
+}
+verifyLibrary()
 const across=[[93,-21],[103,-21],[103,-98.3],[106,-98.3]]
 assert(Math.abs(checkWalk(ng,plans.ng,across,5.1)-5.136)<.01)
 const water=ng.children.find(o=>o.name.includes('笔架山河')).children.filter(o=>o.material.name==='water')

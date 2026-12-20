@@ -1,3 +1,7 @@
+import {fitCanopy} from './southCanopy.js'
+import {northStand} from './northStand.js'
+import {fitSideBridges} from './sideBridges.js'
+import {fitAtrium} from './atrium.js'
 import {encloseField} from './fieldEdge.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -24,21 +28,37 @@ export function viewNear(alt,orbit,distance){
 
 const slope=3.176/60.762
 const eastShift=-21.8
-const pierShift=-11.15
+// The original third pier follows the shortened southern span. Move the
+// other two piers along their own bridge axes to clear the street drain
+// and the school boundary, including the full width of their footing.
+const piers=[
+ {x:-32.57,z:54.04,dx:-11.15,grade:slope},
+ {x:-53.462,z:52.948,dx:.64,grade:slope},
+ {x:-35.043,z:-81.447,dx:-1.63,grade:3.605/40.538}
+]
+const pierAt=(x,z)=>piers.find(p=>Math.abs(x-p.x)<1&&Math.abs(z-p.z)<1.7)
 export function fitPlan(plan,ng){
  if(ng){
   const trees=plan.trees.map(t=>{
    const [x,y,z,h,r,seed]=t
    return seed===55893?[x-1.55,y,z,h,r*.69,seed]:t
   })
-  return {...plan,trees}
+  // Remove the two footprint blockers for the former single-level stairs.
+  const walls=plan.walls.filter(poly=>!poly.every(([x,z])=>x>-67.1&&x<-56.6&&z>-.3&&z<2.41))
+  return {...plan,trees,walls}
  }
- // Move the collision proxy with the south bridge's eastern pier. Keep trees
- // clear of the new stair flight, including the bottom step.
- const walls=plan.walls.map(poly=>poly.every(([x,z])=>x>-34&&x<-31&&z>52&&z<56)
-  ?poly.map(([x,z])=>[x+pierShift,z+pierShift*slope]):poly)
+ // Keep the collision footprints aligned with all three circular piers.
+ const walls=plan.walls.map(poly=>{
+  if(poly.length!==4)return poly
+  const pier=pierAt(...poly[0])
+  if(!pier||!poly.every(([x,z])=>pierAt(x,z)===pier))return poly
+  return poly.map(([x,z])=>[x+pier.dx,z+pier.dx*pier.grade])
+ })
  const trees=plan.trees.map(row=>{
   const [x,y,z,h,r,seed]=row
+  // Restore both trees to a planted pavement across the service lane.
+  if(seed===31045)return [-74.48,y,-109.6,h,r*.76,seed]
+  if(seed===56755)return [-85,y,-111,h,r*.76,seed]
   if(seed===13448)return [x,y,z+2,h,r*.63,seed]
   if(seed===7331||seed===33376)return [x+6,y,z,h,r*.82,seed]
   if(seed===65882||seed===57813)return [x-.24,y,z,h,r*.66,seed]
@@ -60,10 +80,16 @@ function southBridge(bridge){
     y=6.382
     p.setY(i,y)
    }
+   if(kind==='concrete'&&y<5.91){
+    const pier=pierAt(x,z)
+    if(pier){
+     p.setXYZ(i,x+pier.dx,y,z+pier.dx*pier.grade)
+     return
+    }
+   }
    if(z<0)return
    let dx=0
    if(x> -22.88)dx=eastShift // end of deck, fascia and complete stair assembly
-   else if(kind==='concrete'&&x>-34&&x<-31)dx=pierShift
    else if(kind==='metal'||kind==='plain'){
     // Preserve the sign and letters at full size. Compress only the rails.
     const lateral=(z-51.48-slope*(x+81.556))/Math.hypot(1,slope)
@@ -103,7 +129,7 @@ function southBridge(bridge){
  }
  turn(-81.556,51.48,Math.atan(slope),1,false)
  turn(-20.794+eastShift,54.656+eastShift*slope,Math.PI+Math.atan(slope),1,false)
- turn(-68.61,-84.432,Math.atan2(3.605,40.538),1,true)
+
  const rails=new T.Mesh(mergeGeometries(bars),part(bridge,'metal').material)
  rails.name='Landing guardrails'
  bridge.add(rails)
@@ -112,7 +138,14 @@ function southBridge(bridge){
 function dongmen(scene){
  const bridge=group(scene,'footbridge')
  southBridge(bridge)
+ fitCanopy(scene,bridge)
+ northStand(scene,bridge)
  encloseField(scene,bridge)
+ // Move the complete fixture clear of the new double gate.
+ const lights=scene.children.find(o=>o.name.includes('庭院灯'))
+ for(const mesh of lights.children)edit(mesh,(p,i,x,y,z)=>{
+  if(Math.abs(x+64.88)<.45&&Math.abs(z+89)<.45)p.setXYZ(i,x+.25,y,z-2.88)
+ })
  // Trim the plaza against Liren's angled front edge, in the hall's local frame.
  const plaza=scene.children.find(o=>o.name.includes('凤凰木广场'))
  const c=Math.cos(.041),s=Math.sin(.041)
@@ -133,6 +166,8 @@ function dongmen(scene){
 }
 
 function nigang(scene){
+ fitAtrium(scene)
+ fitSideBridges(scene)
  diningLandings(group(scene,'dining'))
  // Garden beds were exported with a second copy of the atrium slab.
  // Keep the continuous library and east-court slabs, including the voids.
