@@ -94,7 +94,13 @@ export function northStand(scene,bridge){
  // stepped profile, even where cut on the bias at the street corners.
  const parapet=r=>Math.min(height(r)+.64,deck+.15)
  const sideGreen=0x478568
- const cuts=[...angles,centre-half,centre+half,northJamb,southJamb]
+ // The field entrance is reconstructed from a recollection. The opposite
+ // opening coincides with the photographed four-panel street gate.
+ const left=.694,right=.621,lintel=2.46
+ const throat=base+5*(crown-base)/13
+ const jamb=t=>[-67.663+.07971*t,-87.4-.99682*t]
+ const jamb1=angle(jamb(-2.15)),jamb2=angle(jamb(2.15))
+ const cuts=[...angles,left,right,jamb1,jamb2,centre-half,centre+half,northJamb,southJamb]
  for(let j=1;j<48;j++)cuts.push(angles[0]+(angles[3]-angles[0])*j/48)
  cuts.sort((a,b)=>a-b)
  for(let k=1;k<cuts.length;k++){
@@ -107,18 +113,31 @@ export function northStand(scene,bridge){
    if(r>=Math.max(ra,rb))continue
    const clip=(a,q,limit)=>at(a,Math.min(q,limit))
    const h=height(Math.min(R,crown))
+   const mouth=m>right&&m<left
+   // Cut the first five rows back to a full-height opening. Carry the
+   // higher rows as slabs over the passage, keeping their original tops.
+   if(mouth&&r<throat-.001)continue
+   const over=m>centre-half&&m<left&&r>=throat-.001
    const top=j===rows||stairs
    const tint=top?0xf2f1e8:[0xe7db87,0xe7dd85,0xe5d983,0xe9df8c][j%4]
    // Angle increases towards the west. Keep the top faces upward.
-   block('walk',tint,[clip(a,r,ra),clip(b,r,rb),clip(a,R,ra),clip(b,R,rb)],h)
+   block('walk',tint,[clip(a,r,ra),clip(b,r,rb),clip(a,R,ra),clip(b,R,rb)],h,over?h-lintel:undefined)
    if(j<rows&&r+.053<Math.min(ra,rb)){
     block('metal',stairs?0xbeb9aa:0xf7edaa,[at(a,r+.008),at(b,r+.008),at(a,r+.046),at(b,r+.046)],h+.004,.009)
    }
   }
+  if(m>right&&m<left){
+   const A=at(a,throat),B=at(b,throat)
+   const first=height(throat+.75)
+   line('tile',ivory,A,B,.21,first,first-lintel+.035)
+   line('metal',green,A,B,.259,first+.028,.066)
+   guard(A,B,first,first,b===left)
+  }
   const ha=parapet(ra),hb=parapet(rb)
   const opening=m>southJamb&&m<northJamb
   const cap=opening?[5.91,5.91]:[ha,hb]
-  line('tile',ivory,A,B,.29,cap)
+  const exit=m>jamb1&&m<jamb2
+  line('tile',ivory,A,B,.29,cap,exit?cap[0]-2.32:undefined)
   if(opening)continue
   // Green on the stand side, with a double stripe on the street side.
   line('tile',sideGreen,A,B,.044,cap.map(y=>y-.014),.81,-.151)
@@ -154,22 +173,71 @@ export function northStand(scene,bridge){
    line('metal',alloy,[u-.022,v],[u+.022,v],.044,deck+1.21,1.22)
   }
  }
- // Pale framed service gates and inset vent louvers visible from the road.
- const basePanel=([x,z],dx,dz,w,gate)=>{
-  const p=t=>[x+dx*t,z+dz*t]
-  const face=(ink,u,v,h,d,off)=>line('metal',ink,p(u),p(v),.04,h,d,off)
-  face(gate?0x99958c:0x656963,-w/2,w/2,gate?2.23:2.12,gate?2.2:.73,.177)
-  if(gate){
-   for(let j=0;j<=4;j++)face(0xe7dfcc,-w/2+j*w/4-.038,-w/2+j*w/4+.038,2.28,2.26,.205)
-   for(const h of [.13,1.15,2.28])face(0xede4d2,-w/2,w/2,h,.075,.213)
-   for(let j=1;j<52;j++)face(0xdad5c5,-w/2+j*w/52,-w/2+j*w/52+.014,2.25,2.16,.184)
-   for(let j=1;j<=25;j++)face(0xdad5c5,-w/2,w/2,.111+j*.084,.014,.189)
-   for(const s of [-1,1])face(0x696359,s*.115-.019,s*.115+.019,1.22,.26,.255)
-  }else for(let j=0;j<9;j++)face(0x909188,-w/2,w/2,1.43+j*.085,.028,.204)
+ // A short open cut in the seating leads to the covered passage.
+ // Its walls splay out to meet the wider gate parallel to Renmin Road.
+ const entry=[at(right,base),at(left,base)]
+ const tunnel=[at(right,throat),at(left,throat)]
+ const street=[jamb(-2.15),jamb(2.15)]
+ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+ const station=t=>tunnel.map((p,i)=>mix(p,street[i],t))
+ const paving=0xcac6ba
+ // Follow the slight widening at both transitions. The floor and ceiling
+ // are separate so rays cast at walking height see only the paving.
+ function span(kind,col,A,B,h,d){
+  block(kind,col,[A[1],B[1],A[0],B[0]],h,d)
  }
- // The gate is north of the pier, leaving its full width unobstructed.
- basePanel([-67.663,-87.4],.07971,-.99682,4.3,true)
- for(const t of [.26,.71])basePanel([-67.43-7.26*t,-90.36-5.24*t],-.811,-.585,2.1,false)
+ span('walk',paving,entry,tunnel,.067,.091)
+ span('walk',0xaaa699,tunnel,station(1.026),.067,.091)
+ span('tile',0xbdb9ad,station(-.003),station(1.002),2.485,.104)
+ for(const i of [0,1]){
+  const a=entry[i],b=tunnel[i],c=street[i]
+  line('tile',ivory,a,b,.185,[.36,2.79])
+  line('metal',green,a,b,.212,[.365,2.795],.07)
+  line('tile',0xdedbcf,b,c,.19,2.455)
+  line('stone',0x726f64,b,c,.208,.31)
+  line('metal',green,b,c,.208,1.095,.064)
+  line('metal',green,b,c,.205,.992,.028)
+  line('tile',ivory,mix(a,b,.963),mix(b,c,.012),.31,2.94)
+  // Handrails protect the open ends of the cut without spanning the exit.
+  guard(a,b,.37,2.8,true)
+ }
+ for(const t of [.19,.49,.79]){
+  const [a,b]=station(t)
+  line('metal',0x71716c,mix(a,b,.307),mix(a,b,.693),.215,2.396,.067)
+  line('lamp',0xfff5dc,mix(a,b,.325),mix(a,b,.675),.158,2.334,.021)
+ }
+ for(const t of [.018,.984]){
+  const [a,b]=station(t)
+  line('metal',0x5b605d,a,b,.076,.072,.012)
+ }
+ // Fold the four framed mesh leaves against each reveal. The coloured
+ // metal frame and the open grille are modelled on both faces.
+ const cream=0xe6dfcf
+ line('metal',cream,...street,.39,2.365,.108)
+ for(const i of [0,1]){
+  const origin=street[i],back=tunnel[i]
+  const len=Math.hypot(back[0]-origin[0],back[1]-origin[1])
+  const wing=(t,off)=>{
+   const [x,z]=mix(origin,back,t/len)
+   const sign=i===0?1:-1
+   return [x-(back[1]-origin[1])*off*sign/len,z+(back[0]-origin[0])*off*sign/len]
+  }
+  line('metal',cream,wing(-.164,0),wing(.155,0),.192,2.345)
+  for(const shift of [.154,.263]){
+   const A=wing(.046,shift),B=wing(1.108,shift)
+   const beam=(u,v,h,d,w,col)=>line('metal',col,mix(A,B,u),mix(A,B,v),w,h,d)
+   for(const h of [.195,1.168,2.286])beam(0,1,h,.075,.063,cream)
+   for(const t of [.034,.966])beam(t-.032,t+.032,2.28,2.15,.07,cream)
+   for(let j=1;j<12;j++)beam(j/12-.008,j/12+.008,2.234,2.05,.019,0xc4bfb1)
+   for(let j=1;j<22;j++)beam(.052,.948,.18+j*.094,.012,.024,0xb0ac9f)
+   beam(.84,.874,1.248,.246,.123,0x665f55)
+  }
+ }
+ for(const t of [.26,.71]){
+  const p=u=>[-67.43-7.26*t-.811*u,-90.36-5.24*t-.585*u]
+  line('metal',0x656963,p(-1.05),p(1.05),.04,2.12,.73,.177)
+  for(let j=0;j<9;j++)line('metal',0x909188,p(-1.05),p(1.05),.04,1.43+j*.085,.028,.204)
+ }
  // Street-side round column alongside the independent kerb pier.
  pack('concrete',0xdadbd6,new T.CylinderGeometry(.37,.395,5.54,24).translate(-66.99,2.76,-84.29))
  line('concrete',0xd2d3ce,[-66.98,-85.71],[-66.98,-82.89],1.04,5.83,.41)

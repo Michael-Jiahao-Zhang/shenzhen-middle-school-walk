@@ -63,7 +63,7 @@ for(const lane of [-1,0,1]){
 console.log('North bridge clear of the courts, all three walking lines descend to pavement.')
 
 const {images}=await import('./src/assets.js')
-for(const id of ['dmCourts','dmNorthBridge','dmSouthBridge']){
+for(const id of ['dmCourts','dmNorthBridge','dmSouthBridge','dmStandExit']){
  assert(images[id] && fs.existsSync('site/'+images[id]),'missing thumbnail for '+id)
 }
 
@@ -103,8 +103,39 @@ const westward=new T.Vector3(-1,0,0)
 for(let z=-90.1;z<-76;z+=.15)for(const y of [.15,1,1.8,2.6]){
  ray.set(new T.Vector3(-62,y,z),westward)
  const face=ray.intersectObject(enclosure,false)[0]
- assert(face&&face.distance<8,'open street wall at '+[z,y])
+ if(z>-88.88&&z<-85.92&&y<2.32){
+  assert(!face||face.distance>6,'street gate sealed at '+[z,y])
+ }else if(z<-89.67||z>-85.14||y>2.32){
+  assert(face&&face.distance<8,'open street wall at '+[z,y])
+ }
 }
+// Follow the under-stand camera in both directions. Check real meshes
+// as well as the movement solver, including objects above its height cap.
+const way=new T.Vector3(16.377,0,-7.85).normalize()
+const side=new T.Vector3(-way.z,0,way.x)
+const standParts=scene.children.find(o=>o.userData.guideID==='footbridge').children
+const overhead=new T.Vector3(0,1,0)
+const exitHit=obstacles(scene,dm.trees,dm.river)
+let exits=0
+for(const lane of [-.50,-.25,0,.25,.50]){
+ for(const dir of [1,-1]){
+  let prev=new T.Vector3(-84.04,0,-79.55).addScaledVector(side,lane).addScaledVector(way,dir===1?0:20.5)
+  for(let j=0;j<=410;j++){
+   const next=prev.clone().addScaledVector(way,dir*.05)
+   ray.set(new T.Vector3(next.x,.52,next.z),down)
+   const y=ray.intersectObjects(floors,false)[0]?.point.y??0
+   assert(Math.abs(y-prev.y)<.11,'gate sill height '+[j,y])
+   next.y=y
+   assert(!exitHit(next.x,next.z,y,prev.x,prev.z),'blocked exit '+[j,lane,dir,next.x,next.z])
+   ray.set(new T.Vector3(next.x,y+.016,next.z),overhead)
+   const ceiling=ray.intersectObjects(standParts,false)[0]
+   assert(!ceiling||ceiling.distance>2,'low clearance in passage '+[j,ceiling?.point.y])
+   prev=next
+   exits++
+  }
+ }
+}
+console.log(exits,'under-stand passage checks passed.')
 const roads=[]
 scene.traverse(o=>{if(o.material?.name==='asphalt')roads.push(o)})
 for(const seed of [56755,31045]){
@@ -122,7 +153,8 @@ const onEdge=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t)
 for(let j=1;j<fieldEdge.length;j++){
  for(let i=0;i<=1600;i++){
   const [x,z]=onEdge(fieldEdge[j-1],fieldEdge[j],i/1600)
-  assert(hit(x,z,.05),'open perimeter at '+[x,z])
+  // End the field-side enclosure at the actual south jamb.
+  if(z>-85.17)assert(hit(x,z,.05),'open perimeter at '+[x,z])
  }
 }
 // The underside is solid up to the stringer. Test from the track side,

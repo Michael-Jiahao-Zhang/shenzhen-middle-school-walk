@@ -64,6 +64,7 @@ for(const site of ['ng','dm']){
 extra.dm.splice(2,0,['dmRead','课间阅读','Reading','深中街旁，一位学生正翻开笔记。','A student reads an open notebook beside Shenzhong Street.'])
 extra.dm.push(['dmNorthBridge','北天桥与屋顶球场','North bridge and rooftop courts','天桥东端的楼梯沿球场北侧下行。台阶、平台和围网细节为示意。','The eastern stairs run beside the north end of the courts. Stair geometry and fence details are approximate.'])
 extra.dm.push(['dmSouthBridge','南天桥 · 操场一侧','South bridge by the track','从跑道看向人民北路。桥头有落地实墙，路面上方是四片错开的采光顶。尺寸及饰面为示意。','Looking from the track toward Renmin Road North. Four staggered roof lights cover the crossing. The stair enclosure and finishes are approximate.'])
-extra.dm.push(['dmNorthStand','北天桥 · 操场看台','North bridge and stands','从跑道望向北天桥。看台中央的白色阶梯通向桥面，阶数和坡度按照片估算。','The central white steps climb through the stands to the bridge. Step count and slope are approximate.'])
+extra.dm.push(['dmNorthStand','北天桥 · 操场看台','North bridge and stands','从跑道望向北天桥。白梯通往桥面，左边的通道从看台下穿过。','Take the white steps up to the bridge or follow the passage on the left beneath the stands.'])
 extra.dm.push(['dmNorthWall','北天桥 · 人民北路','North bridge from the street','街景里能看到浅色外墙、门和独立圆柱。墙内结构未核实。','Street photos show a pale tiled enclosure, doors and separate round piers. The internal structure is unknown.'])
 extra.ng.push(['ngAtrium','图书馆 · 天井横桥','Library atrium crossing','从横桥沿长梯登上屋顶花园。转身可见下行的短梯和两侧弧梯。','Climb from the crossing to the roof garden. Turn around to see the shorter flight and curved stairs below.'])
+extra.dm.push(['dmStandExit','看台下的出口','Under the stands','向前走，穿过看台到人民北路。入口据回忆复原，位置和内部布局为推测。','Walk through the stands toward Renmin Road North. The passage is based on a recollection. Its position and layout are approximate.'])
